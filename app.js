@@ -1019,7 +1019,7 @@ toastEl.addEventListener('pointerleave', () => { if (toastEl.classList.contains(
 toastEl.addEventListener('focusout', () => { if (toastEl.classList.contains('is-visible')) scheduleToastHide(1800); });
 }
 document.getElementById('btnFocusRing').addEventListener('click', openFocusSheet);
-document.getElementById('btnControls').addEventListener('click', openControlsSheet);
+document.getElementById('btnControls').addEventListener('click', () => openControlsSheet(0));
 const packIn = document.getElementById('privatePackInput');
 if (packIn) {
 packIn.addEventListener('change', (e) => {
@@ -1939,10 +1939,7 @@ document.getElementById('btnCardInspect').addEventListener('click', () => openCa
 document.getElementById('btnCardRedline').addEventListener('click', () => {
 initRedlineFromCard(top);
 UI.triageMode = 'redline';
-document.querySelectorAll('[data-triage-mode]').forEach((b) =>
-b.setAttribute('aria-pressed', b.dataset.triageMode === 'redline' ? 'true' : 'false')
-);
-renderTriage();
+openTriageToolsSheet('redline');
 });
 document.getElementById('btnUndoSwipe')?.addEventListener('click', undoLastSwipe);
 } else {
@@ -2625,12 +2622,34 @@ if (filterRow) filterRow.style.display = isDemo() ? 'none' : 'flex';
 const badge = document.getElementById('peopleLiveBadge');
 const liveAvailable = !isDemo() && Object.keys(LIVE_STAKEHOLDERS).length > 0 && !PREFS.cleanP0Shield;
 if (badge) badge.textContent = liveAvailable ? t('badgeLiveMail') : t('badgeShareSafe');
+const allPeople = getActivePeople();
+const orgCounts = new Map();
+for (const p of allPeople) {
+const inst = (p.institution || '').trim();
+if (!inst) continue;
+orgCounts.set(inst, (orgCounts.get(inst) || 0) + 1);
+}
+let primaryOrgLabel = t('pfOrg');
+let primaryOrgToken = null;
+let bestOrgCount = 0;
+for (const [inst, count] of orgCounts.entries()) {
+if (count > bestOrgCount) {
+bestOrgCount = count;
+const cleaned = inst.replace(/\s*University$/i, '').trim() || inst;
+primaryOrgLabel = cleaned;
+primaryOrgToken = foldUnicode(cleaned);
+}
+}
+const orgChip = document.querySelector('#peopleFilters [data-pf="org"]');
+if (orgChip) orgChip.textContent = bestOrgCount >= 2 ? primaryOrgLabel : t('pfOrg');
 const deadlinePids = new Set(['PER-001', 'PER-002', 'PER-003', 'PER-004', 'PER-005', 'PER-006', 'PER-012', 'PER-078']);
-let rows = getActivePeople().slice();
+let rows = allPeople.slice();
 if (!isDemo()) {
 if (UI.peopleFilter === 'core') rows = rows.filter((p) => p.category === 'coauthor' || p.paper_ids.length > 0);
 else if (UI.peopleFilter === 'deadlines') rows = rows.filter((p) => deadlinePids.has(p.id));
-else if (UI.peopleFilter === 'team') rows = rows.filter((p) => (p.institution || '').toLowerCase().includes('team'));
+else if (UI.peopleFilter === 'org' && primaryOrgToken) {
+rows = rows.filter((p) => foldUnicode(`${p.institution || ''} ${p.relationship || ''}`).includes(primaryOrgToken));
+}
 }
 if (UI.peopleQuery) {
 rows = rows.filter((p) => foldUnicode(`${p.name} ${p.institution} ${p.relationship} ${(p.paper_ids || []).join(' ')} ${p.id}`).includes(UI.peopleQuery));

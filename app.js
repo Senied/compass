@@ -248,6 +248,13 @@ return `${t('actionSlotPrefix')} ${action.slice('commit_slot_'.length)}`;
 }
 return t('actionPromote');
 }
+function formatSparkTag(tag) {
+if (tag === 'THINK-DISPOSABLE') return t('commitToy');
+if (tag === 'PAPER-QUEUE') return t('commitPaper');
+if (tag === 'SHIP-CAP-3') return t('commitShip');
+if (tag === 'KILL-NOW') return t('commitKill');
+return tag || '';
+}
 /* =========================================================================
 COLUMNAR DATA HYDRATOR (Unpacks ~510 KB web bundle cleanly in < 2 ms)
 ========================================================================= */
@@ -312,13 +319,14 @@ idf: {},
 PREFERENCES & STRICTLY ISOLATED WORKSPACE STATE
 ========================================================================= */
 function loadPrefs() {
+const defaultLayout = (typeof window !== 'undefined' && window.innerWidth >= 900) ? 'desk' : 'phone';
 try {
 const raw = localStorage.getItem(PREFS_KEY) || localStorage.getItem('compass_ios_prefs_v2');
-if (raw) return { theme: 'dark', layout: 'phone', lang: 'en', workspace: 'personal', showIds: false, cleanP0Shield: true, sound: false, ...JSON.parse(raw) };
+if (raw) return { theme: 'dark', layout: defaultLayout, lang: 'en', workspace: 'personal', showIds: false, cleanP0Shield: true, sound: false, ...JSON.parse(raw) };
 } catch (_) {}
 return {
 theme: 'dark',
-layout: 'phone',
+layout: defaultLayout,
 lang: 'en',
 workspace: 'personal',
 showIds: false,
@@ -1205,7 +1213,7 @@ const verdictCount = Object.keys(STATE.verdicts || {}).length;
 const sparkCount = (STATE.sparks || []).length;
 const mod = MOD_KEY_LABEL;
 rail.innerHTML = `
-<div class="surface-card" style="gap:8px;">
+<div class="surface-card">
 <button type="button" class="rail-search-btn" id="railSpotlight" aria-label="${esc(t('searchTitle'))} (${mod}K)">
 <span class="rail-nav-left">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
@@ -1229,14 +1237,14 @@ return `
 }).join('')}
 </nav>
 </div>
-<div class="surface-card" style="gap:8px;">
+<div class="surface-card">
 <div class="row-between">
 <span class="eyebrow eyebrow-gold">${esc(t('desktopRailTitle'))}</span>
 <button type="button" class="btn btn-sm" id="railEditFocus">${esc(t('editSlot'))}</button>
 </div>
-<div class="list-stack" style="gap:7px;">
+<div class="list-stack" style="gap:5px;">
 ${slots.map((s, idx) => `
-<button type="button" class="inset-box" data-rail-slot="${idx}" style="text-align:left;padding:9px 10px;cursor:pointer;">
+<button type="button" class="inset-box" data-rail-slot="${idx}" style="text-align:left;padding:7px 9px;cursor:pointer;">
 <div class="row-between">
 <span class="mono rail-slot-meta" style="color:var(--accent-gold);font-weight:700;">#${idx + 1}</span>
 <span class="mono muted rail-slot-meta">${esc(s.deadline)}</span>
@@ -1246,7 +1254,7 @@ ${slots.map((s, idx) => `
 `).join('')}
 </div>
 </div>
-<div class="surface-card" style="gap:8px;">
+<div class="surface-card">
 <span class="eyebrow">${esc(t('desktopRailStats'))}</span>
 <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
 <div class="kpi rail-kpi">
@@ -2138,7 +2146,8 @@ renderTriage();
 showToast(t('undoLast'));
 }
 function openNoteForCard(card) {
-openSheet(card.title.slice(0, 34), `
+openSheet(t('actNote'), `
+<p class="card-body" style="color:var(--ink-primary);font-weight:600;">${esc(card.title)}</p>
 <textarea class="field" id="cardNoteInput" rows="3" placeholder="${esc(t('notePlaceholder'))}"></textarea>
 <div class="brief-actions">
 <button type="button" class="btn btn-primary btn-sm" id="btnNotePromote">${esc(t('actPromote'))}</button>
@@ -2588,7 +2597,7 @@ persistState();
 renderSparksLedger();
 renderDeskRail();
 playClick(1440);
-showToast(tag);
+showToast(formatSparkTag(tag));
 });
 });
 }
@@ -2602,7 +2611,7 @@ wrap.innerHTML = `
 ${STATE.sparks.map((sp) => `
 <div class="spark-row">
 <div class="row-between wrap">
-<span class="pill ${sp.tag === 'SHIP-CAP-3' ? 'pill-keep' : (sp.tag === 'KILL-NOW' ? 'pill-drop' : 'pill-gold')}">${esc(sp.tag)}</span>
+<span class="pill ${sp.tag === 'SHIP-CAP-3' ? 'pill-keep' : (sp.tag === 'KILL-NOW' ? 'pill-drop' : 'pill-gold')}">${esc(formatSparkTag(sp.tag))}</span>
 <span class="muted mono">${sp.score ? sp.score + '/100 · ' : ''}P${sp.novelty_pct} · ${esc(sp.ts)}</span>
 </div>
 <div style="font-size:0.85rem;margin-top:4px;">${esc(sp.text)}</div>

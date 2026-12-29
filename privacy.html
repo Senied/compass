@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0D13">
+  <title>Compass - Privacy Policy</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b0d13; --card: #131722; --ink: #f5f2eb; --sub: #c6cedc;
+      --muted: #98a2b6; --gold: #e2b75f; --line: rgba(255,255,255,0.1);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f4ee; --card: #ffffff; --ink: #141720; --sub: #373f50;
+        --muted: #4f586b; --gold: #7a530d; --line: rgba(20,23,32,0.1);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      line-height: 1.6; padding: 28px 18px 56px; display: flex; justify-content: center;
+    }
+    main { max-width: 640px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+    h1 { font-family: "New York", Georgia, serif; font-size: 1.9rem; margin: 0; letter-spacing: -0.02em; }
+    h2 { font-family: "New York", Georgia, serif; font-size: 1.15rem; margin: 0 0 6px; color: var(--gold); }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 22px; padding: 18px 20px;
+    }
+    p, li { color: var(--sub); font-size: 0.94rem; margin: 0; }
+    ul { padding-left: 18px; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+    .meta { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.76rem; color: var(--muted); }
+    a { color: var(--gold); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <div class="meta">COMPASS · PRIVACY POLICY · EFFECTIVE DECEMBER 2026</div>
+      <h1>Privacy Policy</h1>
+    </div>
+
+    <section class="card">
+      <h2>1. Zero Data Collection</h2>
+      <p>Compass does not collect, transmit, sell, or share any personal data. The app has no user accounts, no analytics SDKs, no crash telemetry, no advertising trackers, and no cloud backend.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. On-Device Storage Only</h2>
+      <ul>
+        <li><strong>Decisions, sparks, and notes:</strong> Stored strictly inside your own device storage (IndexedDB and local browser storage in the web app; sandboxed Application Support storage in the Apple app).</li>
+        <li><strong>Optional Private Pack import:</strong> If you import a local JSON archive file via AirDrop or Files, that file is parsed and stored solely on your device. It is never uploaded to any server. You can wipe it in one tap from Studio Controls.</li>
+        <li><strong>Device-lock protection:</strong> On iPhone and iPad, saved files use Apple Complete File Protection and the app hides its screen content in the App Switcher.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3. Device Permissions</h2>
+      <p>Compass never accesses your Photos, Contacts, Messages, Camera, Calendar, or Location. Optional file access is granted strictly for the single file you select in the system file picker when importing or exporting JSON/Markdown briefs.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Open Static Hosting</h2>
+      <p>The hosted browser edition contains only invented sample workspace items and runs offline after initial load via Service Worker. Static page delivery is served over HTTPS without cookies or cross-site tracking.</p>
+    </section>
+
+    <p class="meta"><a href="./">← Back to Compass</a></p>
+  </main>
+</body>
+</html>

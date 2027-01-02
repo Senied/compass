@@ -1,4 +1,4 @@
-/* Compass v5.0 - Universal Decision & Research Studio (Diamond Standard)
+/* Compass v5.1 - Universal Decision & Research Studio (Diamond Standard)
 Zero external dependencies. Shared parity engine (Web JS <-> Swift 6 Native Core),
 sub-1.5ms trigram-indexed Spotlight & DocumentFragment list rendering, View Transitions,
 full Desktop/iPad keyboard parity, IndexedDB private packs, and 5 native languages (EN/DE-CH/IT/FR/ES). */
@@ -68,7 +68,6 @@ const IS_CLEAN_PUBLIC = Boolean(window.__COMPASS_CLEAN_PUBLIC__);
 const UI = {
 activeTab: 'triage',
 triageMode: 'swipe',
-queueSource: 'curated',
 queueFilterOpen: false,
 queueCards: [],
 undoStack: [],
@@ -863,7 +862,6 @@ savePrefs();
 STATE = loadLocalStateFor('personal');
 ensureStateDefaults();
 UI.undoStack = [];
-UI.queueSource = 'curated';
 UI.arenaPair = null;
 UI.radarResult = null;
 buildSearchIndex();
@@ -881,6 +879,7 @@ showToast(t('packInvalid'));
 }
 async function handleWipePrivatePack() {
 await idbDeletePrivatePack();
+selectQueue('curated');
 try { localStorage.removeItem(STORAGE_KEY_PERSONAL); } catch (_) {}
 HAS_IMPORTED_PACK = false;
 if (IS_CLEAN_PUBLIC) {
@@ -915,7 +914,6 @@ savePrefs();
 STATE = loadLocalStateFor(nextWs);
 ensureStateDefaults();
 UI.undoStack = [];
-UI.queueSource = 'curated';
 UI.queueFilterOpen = false;
 UI.arenaPair = null;
 UI.radarResult = null;
@@ -1375,7 +1373,7 @@ STUDIO CONTROLS SHEET (In-Place State Updates, Zero DOM/Focus Thrash)
 function buildExportPayload() {
 return {
 exported_at: nowCet(),
-source: 'Compass v5.0',
+source: 'Compass v5.1',
 workspace: PREFS.workspace,
 language: PREFS.lang,
 ship_cap_3: STATE.ship_cap_3,
@@ -1722,27 +1720,34 @@ statsEl.textContent = `${hits.length} ${t('hitsLabel')} · ${dt} ms`;
 /* =========================================================================
 TAB 1: TRIAGE (QUEUE, BLIND A/B, REDLINE, LOG)
 ========================================================================= */
-function buildQueueCards() {
+function queueSource() {
+return isDemo() ? 'curated' : PREFS.queueSource || 'curated';
+}
+function selectQueue(source) {
+PREFS.queueSource = source;
+savePrefs();
+}
+function sourceCards() {
 let cards = [];
 if (isDemo()) {
 cards = I18N.getDemo().queue.slice();
-} else if (UI.queueSource === 'curated') {
+} else if (queueSource() === 'curated') {
 cards = DATA.triage_queue.slice();
 for (const cid of STATE.custom_queue_ids || []) {
 const idea = DATA.ideas.find((x) => x.id === cid);
 if (idea && !cards.some((c) => c.ref_id === idea.id)) cards.unshift(ideaToTriageCard(idea, 'Atlas Queue'));
 }
-} else if (UI.queueSource === 'unbuilt_t1') {
+} else if (queueSource() === 'unbuilt_t1') {
 cards = DATA.ideas
 .filter((x) => (x.tier === 'Tier_1_Top_Priority' || x.tier === 'Tier_1_Build_Winner') && !x.status.toLowerCase().includes('built'))
 .slice(0, 30)
 .map((x) => ideaToTriageCard(x, t('srcUnbuilt')));
-} else if (UI.queueSource === 'three_step') {
+} else if (queueSource() === 'three_step') {
 cards = DATA.ideas
 .filter((x) => x.three_step && x.status.toLowerCase().includes('dormant'))
 .slice(0, 30)
 .map((x) => ideaToTriageCard(x, t('srcThreeStep')));
-} else if (UI.queueSource === 'm04_novelty') {
+} else if (queueSource() === 'm04_novelty') {
 cards = DATA.ideas
 .filter((x) => x.model_id === 'M04' || (x.novelty !== null && x.novelty >= 0.08))
 .sort((a, b) => (b.novelty || 0) - (a.novelty || 0))
@@ -1751,6 +1756,10 @@ cards = DATA.ideas
 } else {
 cards = DATA.ideas.slice(0, 40).map((x) => ideaToTriageCard(x, `${x.year}`));
 }
+return cards;
+}
+function buildQueueCards() {
+const cards = sourceCards();
 const active = [];
 const deferred = [];
 for (const c of cards) {
@@ -1853,7 +1862,7 @@ const sources = [
 ['m04_novelty', t('srcNovelty')],
 ['all', t('srcArchive')],
 ];
-const currentSrcLabel = (sources.find(([k]) => k === UI.queueSource) || sources[0])[1];
+const currentSrcLabel = (sources.find(([k]) => k === queueSource()) || sources[0])[1];
 const top = UI.queueCards[0];
 const next = UI.queueCards[1];
 root.innerHTML = `
@@ -1870,7 +1879,7 @@ ${!isDemo() ? `
 ${!isDemo() && UI.queueFilterOpen ? `
 <div class="chip-scroller" role="group" aria-label="Queue filter">
 ${sources.map(([k, lbl]) => `
-<button type="button" class="chip" data-qsrc="${k}" aria-pressed="${UI.queueSource === k ? 'true' : 'false'}">${esc(lbl)}</button>
+<button type="button" class="chip" data-qsrc="${k}" aria-pressed="${queueSource() === k ? 'true' : 'false'}">${esc(lbl)}</button>
 `).join('')}
 </div>
 ` : ''}
@@ -1931,7 +1940,7 @@ renderTriage();
 document.getElementById('btnOpenTriageTools')?.addEventListener('click', openTriageToolsSheet);
 root.querySelectorAll('[data-qsrc]').forEach((btn) => {
 btn.addEventListener('click', () => {
-UI.queueSource = btn.dataset.qsrc;
+selectQueue(btn.dataset.qsrc);
 UI.queueFilterOpen = false;
 buildQueueCards();
 renderTriage();
@@ -1952,9 +1961,8 @@ openTriageToolsSheet('redline');
 document.getElementById('btnUndoSwipe')?.addEventListener('click', undoLastSwipe);
 } else {
 document.getElementById('btnResetDeck')?.addEventListener('click', () => {
-const list = isDemo() ? I18N.getDemo().queue : DATA.triage_queue;
-for (const c of list) delete STATE.verdicts[c.card_id];
-UI.queueSource = 'curated';
+for (const c of sourceCards()) delete STATE.verdicts[c.card_id];
+UI.undoStack = [];
 persistState();
 buildQueueCards();
 renderTriage();
@@ -2050,10 +2058,11 @@ UI.isCommitting = false;
 handleSwipeVerdict(action);
 }, 155);
 }
-function handleSwipeVerdict(action, note = '') {
+function handleSwipeVerdict(action, note) {
 if (UI.isCommitting) return;
 const top = UI.queueCards[0];
 if (!top) return;
+note ??= STATE.verdicts[top.card_id]?.note || '';
 const prevSlots = STATE.ship_cap_3.map((s) => ({ ...s }));
 if (action === 'promote') {
 const openIdx = STATE.ship_cap_3.findIndex((s) => s.ref_id === 'OPEN');
@@ -2156,6 +2165,7 @@ openSheet(t('actNote'), `
 </div>
 `);
 const ta = document.getElementById('cardNoteInput');
+ta.value = STATE.verdicts[card.card_id]?.note || '';
 ta.focus();
 document.getElementById('btnNotePromote').addEventListener('click', () => { const v = ta.value.trim(); document.getElementById('sheetDialog').close(); handleSwipeVerdict('promote', v); });
 document.getElementById('btnNoteDefer').addEventListener('click', () => { const v = ta.value.trim(); document.getElementById('sheetDialog').close(); handleSwipeVerdict('defer', v); });
@@ -3143,7 +3153,7 @@ STATE.custom_queue_ids.unshift(idea.id);
 delete STATE.verdicts[`IDEA-${idea.id}`];
 persistState();
 }
-UI.queueSource = 'curated';
+selectQueue('curated');
 buildQueueCards();
 document.getElementById('sheetDialog').close();
 switchTab('triage');
